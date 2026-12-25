@@ -5,7 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AlexSplit</title>
 <meta name="description" content="Split shared costs with friends">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%23b9430a'/><path d='M8 24 24 8' stroke='white' stroke-width='3' stroke-linecap='round'/></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='17' fill='%23b9430a'/><path d='M37.88 23.91L37.88 8.91A15 15 0 0 1 52.14 19.27Z' fill='%23ff9d5c' stroke='%23ff9d5c' stroke-width='3' stroke-linejoin='round'/><path d='M36.76 33.55L51.02 28.91A15 15 0 0 1 45.57 45.68Z' fill='%23fff6ec' stroke='%23fff6ec' stroke-width='3' stroke-linejoin='round'/><path d='M32.00 37.00L40.82 49.14A15 15 0 0 1 23.18 49.14Z' fill='%23fff6ec' stroke='%23fff6ec' stroke-width='3' stroke-linejoin='round'/><path d='M27.24 33.55L18.43 45.68A15 15 0 0 1 12.98 28.91Z' fill='%23fff6ec' stroke='%23fff6ec' stroke-width='3' stroke-linejoin='round'/><path d='M29.06 27.95L14.80 23.32A15 15 0 0 1 29.06 12.95Z' fill='%23fff6ec' stroke='%23fff6ec' stroke-width='3' stroke-linejoin='round'/></svg>">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#fff6ec" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#1b120d" media="(prefers-color-scheme:dark)">
 <style>
 :root{color-scheme:light dark;--bg:#fff6ec;--card:#ffffff;--ink:#2b1a10;--mute:#75594a;--line:#f0dfcf;--acc:#b9430a;--on:#ffffff;--soft:#ffe6d3;--bad:#a3123a}
 @media(prefers-color-scheme:dark){:root{--bg:#1b120d;--card:#281b14;--ink:#fbeee4;--mute:#c2a593;--line:#402e24;--acc:#ff9d5c;--on:#2b1205;--soft:#45291a;--bad:#ff8fa8}}
@@ -13,6 +17,8 @@
 [hidden]{display:none!important}
 body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;padding:24px 16px 64px}
 .wrap{max-width:980px;margin:auto}
+.brand{display:flex;align-items:center;gap:10px;font-size:20px;letter-spacing:-.02em;margin-bottom:14px}
+.brand svg{width:36px;height:36px;flex:none}
 header{display:flex;gap:10px;align-items:center;margin-bottom:20px;flex-wrap:wrap}
 #title{flex:1 1 220px;min-width:0;font-size:28px;font-weight:700;letter-spacing:-.02em;background:none;border-color:transparent;padding:4px 8px;margin-left:-8px}
 #title:hover{border-color:var(--line)}
@@ -66,6 +72,7 @@ input[readonly]{background:var(--soft)}
 </head>
 <body>
 <div class="wrap">
+<h1 class="brand"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="17" fill="#b9430a"/><path d="M37.88 23.91L37.88 8.91A15 15 0 0 1 52.14 19.27Z" fill="#ff9d5c" stroke="#ff9d5c" stroke-width="3" stroke-linejoin="round"/><path d="M36.76 33.55L51.02 28.91A15 15 0 0 1 45.57 45.68Z" fill="#fff6ec" stroke="#fff6ec" stroke-width="3" stroke-linejoin="round"/><path d="M32.00 37.00L40.82 49.14A15 15 0 0 1 23.18 49.14Z" fill="#fff6ec" stroke="#fff6ec" stroke-width="3" stroke-linejoin="round"/><path d="M27.24 33.55L18.43 45.68A15 15 0 0 1 12.98 28.91Z" fill="#fff6ec" stroke="#fff6ec" stroke-width="3" stroke-linejoin="round"/><path d="M29.06 27.95L14.80 23.32A15 15 0 0 1 29.06 12.95Z" fill="#fff6ec" stroke="#fff6ec" stroke-width="3" stroke-linejoin="round"/></svg>AlexSplit</h1>
 <header>
   <input id="title" aria-label="Group name" maxlength="60" placeholder="Name this group">
   <select id="cur" aria-label="Currency"></select>
