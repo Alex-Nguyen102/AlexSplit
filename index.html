@@ -91,11 +91,12 @@ button:disabled{opacity:.6;cursor:default}
       <form id="pf" class="row"><input id="pn" aria-label="Person's name" placeholder="Add a name" maxlength="30" autocomplete="off"><button class="fit">Add person</button></form>
       <div id="people" class="chips"></div>
     </section>
-    <section id="formBox"><h2 id="fh">Add an expense</h2><p id="need" class="empty">Add at least two people to start splitting.</p>
-      <form id="ef" novalidate>
+    <section id="formBox"><h2 id="fh">Add an expense</h2>
         <div class="scan"><div class="row"><button type="button" id="cam">Take photo</button><button type="button" id="upl">Upload receipt</button></div>
           <input type="file" id="camF" accept="image/*" capture="environment" hidden><input type="file" id="uplF" accept="image/*" hidden>
           <p id="scanMsg" class="hint" role="status"></p></div>
+      <p id="need" class="empty">Add at least two people to start splitting.</p>
+      <form id="ef" novalidate>
         <label class="f">What was it?<input id="d" maxlength="80" placeholder="Pizza night" autocomplete="off"></label>
         <div class="row">
           <label class="f"><span id="al">Total paid</span><input id="a" inputmode="decimal" placeholder="0.00" autocomplete="off"></label>
@@ -232,7 +233,7 @@ $('pf').onsubmit=e=>{e.preventDefault();const n=$('pn').value.trim();if(!n)retur
   S.people.push({i:S.n++,n});$('pn').value='';render();fields();$('pn').focus()};
 $('m').onchange=$('g').onchange=()=>fields();
 $('ef').addEventListener('input',e=>{editItem(e.target);hint()});
-for(const k of['cam','upl']){$(k).onclick=()=>$(k+'F').click();$(k+'F').onchange=e=>scan(e.target)}
+for(const k of['cam','upl']){$(k).onclick=()=>{if(S.people.length<2){toast('Add at least two people first, then scan.');return $('pn').focus()}$(k+'F').click()};$(k+'F').onchange=e=>scan(e.target)}
 $('ef').onsubmit=e=>{e.preventDefault();const r=read(),m=mode();
   const er=m=='rec'&&(r.bad||r.none||!r.k)?(r.bad?'Every item needs a price, and amounts must be numbers.':r.none?`Pick who had ${r.none}.`:'Add at least one item with a price.'):m=='tip'&&r.bad?'One of the amounts isn’t a number.':m=='tip'&&!r.k?'Enter at least one subtotal.':!(r.a>0)?'Enter the total paid, like 24.50.':r.a>=1e10?'That total is too large.':r.bad?'One of the amounts isn’t a number.':!r.k?(m=='eq'||m=='treat'?'Pick at least one person to split between.':m=='sh'?'Give at least one person a share.':m=='pct'?'Enter each person’s percentage.':'Enter what at least one person had.'):m=='sh'&&r.sum>1e6?'Those share numbers are too large.':m=='pct'&&Math.abs(r.sum-1e4)>5?'The percentages need to add up to 100.':m=='amt'&&r.sum>r.a?'The amounts add up to more than the total paid.':'';
   $('err').textContent=er;if(er)return;
