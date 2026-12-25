@@ -3,8 +3,8 @@
   "short_name": "AlexSplit",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#fff6ec",
-  "theme_color": "#fff6ec",
+  "background_color": "#cfc8b8",
+  "theme_color": "#cfc8b8",
   "icons": [
     {
       "src": "icon-512.png",
