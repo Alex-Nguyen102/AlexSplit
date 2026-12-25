@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AlexSplit</title>
 <meta name="description" content="Split shared costs with friends">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%230f766e'/><path d='M8 24 24 8' stroke='white' stroke-width='3' stroke-linecap='round'/></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%23b9430a'/><path d='M8 24 24 8' stroke='white' stroke-width='3' stroke-linecap='round'/></svg>">
 <style>
-:root{color-scheme:light dark;--bg:#f3f6f5;--card:#fff;--ink:#14211f;--mute:#5b6b68;--line:#dce4e2;--acc:#0f766e;--on:#fff;--soft:#e1f1ee;--bad:#b42335}
-@media(prefers-color-scheme:dark){:root{--bg:#0e1514;--card:#17211f;--ink:#e8efed;--mute:#9aaba7;--line:#2a3835;--acc:#4fc3b3;--on:#06211d;--soft:#1b3632;--bad:#ff8f9b}}
+:root{color-scheme:light dark;--bg:#fff6ec;--card:#ffffff;--ink:#2b1a10;--mute:#75594a;--line:#f0dfcf;--acc:#b9430a;--on:#ffffff;--soft:#ffe6d3;--bad:#a3123a}
+@media(prefers-color-scheme:dark){:root{--bg:#1b120d;--card:#281b14;--ink:#fbeee4;--mute:#c2a593;--line:#402e24;--acc:#ff9d5c;--on:#2b1205;--soft:#45291a;--bad:#ff8fa8}}
 *{box-sizing:border-box;margin:0}
 [hidden]{display:none!important}
 body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;padding:24px 16px 64px}
@@ -20,9 +20,9 @@ header{display:flex;gap:10px;align-items:center;margin-bottom:20px;flex-wrap:wra
 .col{display:grid;gap:16px;min-width:0}
 @media(min-width:801px){.side{position:sticky;top:16px}}
 @media(max-width:800px){.grid{grid-template-columns:minmax(0,1fr)}}
-section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;min-width:0}
+section{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:20px;min-width:0}
 h2{font-size:17px;margin-bottom:12px}
-input,select,button{font:inherit;color:inherit;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:10px 12px;min-height:44px}
+input,select,button{font:inherit;color:inherit;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:10px 12px;min-height:44px}
 input,select{width:100%;min-width:0}
 header select{width:auto}
 button{cursor:pointer;font-weight:600}
@@ -201,12 +201,12 @@ $('share').onclick=async()=>{if(!S.people.length)return toast('Add some people f
   try{await navigator.clipboard.writeText(u);toast('Link copied. It holds a snapshot, so send a new one after changes.')}catch{prompt('Copy this link:',u)}};
 // Draw the whole breakdown on a canvas: lay it out once to find the height, then paint
 function picture(){const W=720,P=40,R=W-P,cv=document.createElement('canvas'),g=cv.getContext('2d'),ops=[];let y=P;
-  const ink='#14211f',mute='#5b6b68',acc='#0f766e',bad='#b42335',font=(z,b)=>`${b?700:400} ${z}px system-ui,-apple-system,"Segoe UI",sans-serif`;
+  const ink='#2b1a10',mute='#75594a',acc='#b9430a',bad='#a3123a',font=(z,b)=>`${b?700:400} ${z}px system-ui,-apple-system,"Segoe UI",sans-serif`;
   const wrap=(t,w)=>{const out=[];let l='';for(const word of t.split(/\s+/)){if(l&&g.measureText(l+' '+word).width>w){out.push(l);l=''}l+=(l?' ':'')+word;
     while(g.measureText(l).width>w){let n=l.length-1;while(n>1&&g.measureText(l.slice(0,n)).width>w)n--;out.push(l.slice(0,n));l=l.slice(n)}}out.push(l);return out};
   const text=(t,z,b,c,right,rc)=>{const f=font(z,b);let rw=0;if(right){const rf=font(z,1),yy=y;g.font=rf;rw=g.measureText(right).width+20;ops.push(()=>{g.font=rf;g.fillStyle=rc||ink;g.textAlign='right';g.fillText(right,R,yy+z)})}
     g.font=f;for(const l of wrap(t,R-P-rw)){const yy=y;ops.push(()=>{g.font=f;g.fillStyle=c;g.textAlign='left';g.fillText(l,P,yy+z)});y+=Math.round(z*1.45)}};
-  const line=()=>{const yy=y+6;ops.push(()=>{g.fillStyle='#dce4e2';g.fillRect(P,yy,R-P,1)});y+=20};
+  const line=()=>{const yy=y+6;ops.push(()=>{g.fillStyle='#f0dfcf';g.fillRect(P,yy,R-P,1)});y+=20};
   const head=t=>{y+=22;text(t,20,1,acc);line()};
   text(S.t||'Shared costs',34,1,ink);text('Total spent '+money(S.ex.reduce((s,e)=>s+(e.m=='pay'?0:e.a),0)),20,0,mute);
   const b=balances(),st=settle(b);
