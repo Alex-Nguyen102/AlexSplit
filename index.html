@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AlexSplit</title>
+<meta name="description" content="Split shared costs with friends">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%230f766e'/><path d='M8 24 24 8' stroke='white' stroke-width='3' stroke-linecap='round'/></svg>">
+<style>
+:root{color-scheme:light dark;--bg:#f3f6f5;--card:#fff;--ink:#14211f;--mute:#5b6b68;--line:#dce4e2;--acc:#0f766e;--on:#fff;--soft:#e1f1ee;--bad:#b42335}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1514;--card:#17211f;--ink:#e8efed;--mute:#9aaba7;--line:#2a3835;--acc:#4fc3b3;--on:#06211d;--soft:#1b3632;--bad:#ff8f9b}}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;padding:24px 16px 64px}
+.wrap{max-width:980px;margin:auto}
+header{display:flex;gap:10px;align-items:center;margin-bottom:20px;flex-wrap:wrap}
+#title{flex:1 1 220px;min-width:0;font-size:28px;font-weight:700;letter-spacing:-.02em;background:none;border-color:transparent;padding:4px 8px;margin-left:-8px}
+#title:hover{border-color:var(--line)}
+.grid{display:grid;gap:16px;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:start}
+.col{display:grid;gap:16px;min-width:0}
+@media(min-width:801px){.side{position:sticky;top:16px}}
+@media(max-width:800px){.grid{grid-template-columns:minmax(0,1fr)}}
+section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;min-width:0}
+h2{font-size:17px;margin-bottom:12px}
+input,select,button{font:inherit;color:inherit;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:10px 12px;min-height:44px}
+input,select{width:100%;min-width:0}
+header select{width:auto}
+button{cursor:pointer;font-weight:600}
+button:hover{border-color:var(--acc)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.pri{background:var(--acc);color:var(--on);border-color:var(--acc)}
+.pri:hover{filter:brightness(1.08)}
+.txt{border:0;background:none;color:var(--mute);padding:6px 8px;font-weight:500;font-size:14px}
+.txt:hover{color:var(--ink);text-decoration:underline}
+.row{display:flex;gap:10px}
+.row>*{flex:1}.row>.fit{flex:none}
+label.f{display:block;font-size:14px;color:var(--mute);margin-bottom:12px}
+label.f>*{margin-top:4px;color:var(--ink);font-size:16px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+#people:not(:empty){margin-top:12px}
+.chip{display:inline-flex;align-items:center;background:var(--soft);border-radius:99px;padding-left:14px;font-weight:500;overflow-wrap:anywhere}
+.chip button{border:0;background:none;min-width:40px;min-height:40px;padding:0;color:var(--mute)}
+.pick{position:relative}
+.pick input{position:absolute;opacity:0;inset:0;min-height:0;cursor:pointer}
+.pick span{display:block;border:1px solid var(--line);border-radius:99px;padding:9px 16px;color:var(--mute);overflow-wrap:anywhere}
+.pick input:checked+span{background:var(--soft);border-color:var(--acc);color:var(--ink);font-weight:600}
+.pick input:focus-visible+span{outline:2px solid var(--acc);outline-offset:2px}
+.modes{margin-bottom:12px}
+.amt{display:grid;grid-template-columns:1fr 120px;gap:8px 12px;align-items:center;overflow-wrap:anywhere}
+.hint{font-size:14px;color:var(--mute);margin-top:10px}
+.err{color:var(--bad);font-size:14px;margin-top:10px}
+.act{margin-top:16px}
+.li{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.li:first-child{border-top:0;padding-top:0}.li:last-child{padding-bottom:0}
+.li .m{flex:1;min-width:0;overflow-wrap:anywhere}
+.li small{display:block;color:var(--mute);font-size:14px}
+.n{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.acts{display:flex;margin:2px 0 -6px -8px}
+.big{font-size:32px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.pos{color:var(--acc)}.neg{color:var(--bad)}
+.empty{color:var(--mute)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;max-width:calc(100% - 32px);width:max-content}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <input id="title" aria-label="Group name" maxlength="60" placeholder="Name this group">
+  <select id="cur" aria-label="Currency"></select>
+  <button id="share" class="pri">Copy share link</button>
+</header>
+<main class="grid">
+  <div class="col">
+    <section><h2>People</h2>
+      <form id="pf" class="row"><input id="pn" aria-label="Person's name" placeholder="Add a name" maxlength="30" autocomplete="off"><button class="fit">Add person</button></form>
+      <div id="people" class="chips"></div>
+    </section>
+    <section id="formBox"><h2 id="fh">Add an expense</h2><p id="need" class="empty">Add at least two people to start splitting.</p>
+      <form id="ef" novalidate>
+        <label class="f">What was it?<input id="d" maxlength="80" placeholder="Pizza night" autocomplete="off"></label>
+        <div class="row">
+          <label class="f">Total paid<input id="a" inputmode="decimal" placeholder="0.00" autocomplete="off"></label>
+          <label class="f">Paid by<select id="p"></select></label>
+        </div>
+        <div class="chips modes" role="radiogroup" aria-label="How to split">
+          <label class="pick"><input type="radio" name="m" value="eq" checked><span>Split equally</span></label>
+          <label class="pick"><input type="radio" name="m" value="amt"><span>By what each person had</span></label>
+        </div>
+        <div id="who"></div>
+        <p id="hint" class="hint" aria-live="polite"></p><p id="err" class="err" role="alert"></p>
+        <div class="row act"><button class="pri" id="save">Add expense</button><button type="button" id="cancel" class="fit" hidden>Cancel</button></div>
+      </form>
+    </section>
+    <section><h2>Expenses</h2><div id="list"></div></section>
+  </div>
+  <div class="col side">
+    <section><h2>Settle up</h2><div id="settle"></div></section>
+    <section><h2>Total spent</h2><div id="total" class="big"></div><div id="bal" style="margin-top:14px"></div></section>
+    <div><button id="reset" class="txt">Clear everything</button></div>
+  </div>
+</main>
+</div>
+<div id="toast" role="status" hidden></div>
+<script>
+const $=id=>document.getElementById(id), KEY='splitter-v1', CUR=['USD','EUR','GBP','CAD','AUD','NZD','SGD','CHF','INR','MXN'];
+const blank=()=>({t:'',c:'USD',n:1,people:[],ex:[]});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const money=c=>new Intl.NumberFormat(undefined,{style:'currency',currency:S.c}).format(c/100);
+// "12.50", "12,50" and "1,234.50" all work; returns whole cents, or NaN
+function cents(v){v=v.trim().replace(/[^\d.,-]/g,'');if(/,\d{1,2}$/.test(v))v=v.replace(/\./g,'').replace(',','.');v=v.replace(/,/g,'');return /^(\d+\.?\d*|\.\d+)$/.test(v)?Math.round(+v*100):NaN}
+// Split whole cents by weight; leftover cents go to the largest remainders, so shares always add up
+function alloc(total,w){const ids=Object.keys(w),sum=ids.reduce((s,i)=>s+w[i],0),r={};let left=total;
+  const f=ids.map(i=>{const x=total*w[i]/sum;r[i]=Math.floor(x);left-=r[i];return[i,x-r[i]]}).sort((a,b)=>b[1]-a[1]);
+  for(let k=0;k<left;k++)r[f[k%f.length][0]]++;return r}
+function balances(){const b={};S.people.forEach(p=>b[p.i]=0);S.ex.forEach(e=>{b[e.p]+=e.a;const r=alloc(e.a,e.s);for(const i in r)b[i]-=r[i]});return b}
+function settle(b){const o=[];b={...b};for(;;){const s=Object.keys(b).sort((x,y)=>b[x]-b[y]),f=s[0],t=s[s.length-1];if(!s.length||b[f]>=0)return o;
+  const a=Math.min(-b[f],b[t]);o.push({f,t,a});b[f]+=a;b[t]-=a}}
+// Shared links are untrusted input: rebuild the state from checked values only
+function clean(o){try{const s=blank();s.t=String(o.t||'').slice(0,60);if(CUR.includes(o.c))s.c=o.c;const ids=new Set;
+  for(const p of o.people){if(!Number.isSafeInteger(p.i)||p.i<1||ids.has(p.i))return null;ids.add(p.i);s.people.push({i:p.i,n:String(p.n).slice(0,30)})}
+  const ok=x=>Number.isSafeInteger(x)&&x>0&&x<1e10,eids=new Set;
+  for(const e of o.ex){const w={};for(const k in e.s){if(!ids.has(+k)||!ok(e.s[k]))return null;w[+k]=e.s[k]}
+    if(!ok(e.i)||eids.has(e.i)||!ok(e.a)||!ids.has(e.p)||!Object.keys(w).length)return null;eids.add(e.i);
+    s.ex.push({i:e.i,d:String(e.d).slice(0,80),a:e.a,p:e.p,m:['eq','amt','pay'].includes(e.m)?e.m:'eq',s:w})}
+  s.n=Math.max(0,...ids,...eids)+1;return s}catch{return null}}
+const enc=o=>btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const dec=s=>{try{return clean(JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)))))}catch{return null}};
+let S=blank(),edit=null,tt;
+try{S=clean(JSON.parse(localStorage.getItem(KEY)))||S}catch{}
+function toast(m){$('toast').textContent=m;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,4000)}
+function loadHash(){if(!location.hash.startsWith('#s='))return;const o=dec(location.hash.slice(3));history.replaceState(null,'',location.pathname+location.search);
+  if(!o)return toast('That share link is incomplete or damaged. Ask for a new one.');
+  if(S.people.length&&JSON.stringify(o)!==JSON.stringify(S)&&!confirm('Open the shared group? It will replace the one saved on this device.'))return;
+  S=o;resetForm();render()}
+const name=i=>S.people.find(p=>p.i==i)?.n||'?', mode=()=>document.querySelector('[name=m]:checked').value;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}}
+function render(){save();
+  $('title').value=S.t;$('cur').value=S.c;
+  $('people').innerHTML=S.people.map(p=>`<span class="chip">${esc(p.n)}<button data-rm="${p.i}" aria-label="Remove ${esc(p.n)}">✕</button></span>`).join('');
+  const ready=S.people.length>1;$('need').hidden=ready;$('ef').hidden=!ready;
+  $('list').innerHTML=S.ex.length?[...S.ex].reverse().map(e=>{const ids=Object.keys(e.s),pay=e.m=='pay';
+    const sub=pay?`${name(e.p)} paid ${name(ids[0])} back`:`${name(e.p)} paid, `+(e.m=='eq'?(ids.length==S.people.length?'split between everyone':'split between '+ids.map(name).join(', ')):Object.entries(alloc(e.a,e.s)).map(([i,c])=>name(i)+' '+money(c)).join(', '));
+    return `<div class="li"><div class="m"><b>${esc(e.d)}</b><small>${esc(sub)}</small><div class="acts">${pay?'':`<button class="txt" data-ed="${e.i}" aria-label="Edit ${esc(e.d)}">Edit</button>`}<button class="txt" data-del="${e.i}" aria-label="Delete ${esc(e.d)}">Delete</button></div></div><span class="n">${money(e.a)}</span></div>`}).join(''):'<p class="empty">Nothing yet. Expenses you add will show here.</p>';
+  const b=balances(),st=settle(b);
+  $('settle').innerHTML=st.length?st.map(x=>`<div class="li"><div class="m"><b>${esc(name(x.f))}</b> pays <b>${esc(name(x.t))}</b><div class="n">${money(x.a)}</div></div><button data-pay="${x.f},${x.t},${x.a}" aria-label="Mark ${esc(name(x.f))} to ${esc(name(x.t))} as paid">Mark paid</button></div>`).join(''):`<p class="empty">${S.ex.length?'All square. Nobody owes anything.':'Who owes who will show here.'}</p>`;
+  $('total').textContent=money(S.ex.reduce((s,e)=>s+(e.m=='pay'?0:e.a),0));
+  $('bal').innerHTML=S.ex.length?S.people.map(p=>{const v=b[p.i];return `<div class="li"><div class="m">${esc(p.n)}</div><span class="n ${v>0?'pos':v<0?'neg':''}">${v>0?'gets back '+money(v):v<0?'owes '+money(-v):'settled'}</span></div>`}).join(''):''}
+// Rebuild payer and participants, keeping current choices unless given an expense to load
+function fields(e){const pay=e?e.p:$('p').value,old={};document.querySelectorAll('#who [data-w]').forEach(x=>old[x.dataset.w]=x.type=='checkbox'?x.checked:x.value);
+  $('p').innerHTML=S.people.map(p=>`<option value="${p.i}">${esc(p.n)}</option>`).join('');if(S.people.some(p=>p.i==pay))$('p').value=pay;
+  const eq=mode()=='eq';
+  $('who').className=eq?'chips':'amt';
+  $('who').innerHTML=S.people.map(p=>{const o=e?e.s[p.i]:old[p.i];
+    if(eq){const on=e?!!o:typeof o=='boolean'?o:true;return `<label class="pick"><input type="checkbox" data-w="${p.i}" ${on?'checked':''}><span>${esc(p.n)}</span></label>`}
+    const v=e?(o?(o/100).toFixed(2):''):typeof o=='string'?o:'';return `<label for="w${p.i}">${esc(p.n)}</label><input id="w${p.i}" data-w="${p.i}" inputmode="decimal" placeholder="0.00" autocomplete="off" value="${esc(v)}">`}).join('');hint()}
+function read(){const w={};let bad=false;document.querySelectorAll('#who [data-w]').forEach(x=>{if(x.type=='checkbox'){if(x.checked)w[x.dataset.w]=1}else if(x.value.trim()){const c=cents(x.value);if(isNaN(c))bad=true;else if(c)w[x.dataset.w]=c}});
+  return{a:cents($('a').value),w,bad,sum:Object.values(w).reduce((s,x)=>s+x,0),k:Object.keys(w).length}}
+function hint(){const r=read();$('err').textContent='';let h='';
+  if(mode()=='eq'){if(r.a>0&&r.k)h=(r.a%r.k?'About ':'')+money(r.a/r.k)+' each'}
+  else{h='Enter menu prices. Any tax and tip in the total is shared in proportion.';if(r.a>0&&r.sum){const x=r.a-r.sum;h=x>0?money(x)+' left over (tax, tip) will be shared in proportion.':x<0?money(-x)+' more than the total paid.':'Adds up exactly.'}}
+  $('hint').textContent=h}
+function resetForm(){edit=null;$('d').value=$('a').value='';$('who').innerHTML='';document.querySelector('[value=eq]').checked=true;$('fh').textContent='Add an expense';$('save').textContent='Add expense';$('cancel').hidden=true;fields()}
+$('cur').innerHTML=CUR.map(c=>`<option>${c}</option>`).join('');
+$('title').oninput=e=>{S.t=e.target.value;save()};
+$('cur').onchange=e=>{S.c=e.target.value;render();hint()};
+$('pf').onsubmit=e=>{e.preventDefault();const n=$('pn').value.trim();if(!n)return;if(S.people.some(p=>p.n.toLowerCase()==n.toLowerCase()))return toast(n+' is already in the group.');
+  S.people.push({i:S.n++,n});$('pn').value='';render();fields();$('pn').focus()};
+document.querySelectorAll('[name=m]').forEach(x=>x.onchange=()=>fields());
+$('ef').addEventListener('input',hint);
+$('ef').onsubmit=e=>{e.preventDefault();const r=read(),m=mode();
+  const er=!(r.a>0)?'Enter the total paid, like 24.50.':r.a>=1e10?'That total is too large.':r.bad?'One of the amounts isn’t a number.':!r.k?(m=='eq'?'Pick at least one person to split between.':'Enter what at least one person had.'):m=='amt'&&r.sum>r.a?'The amounts add up to more than the total paid.':'';
+  $('err').textContent=er;if(er)return;
+  const x={i:edit||S.n++,d:$('d').value.trim()||'Expense',a:r.a,p:+$('p').value,m,s:r.w};
+  if(edit)S.ex=S.ex.map(o=>o.i==edit?x:o);else S.ex.push(x);resetForm();render()};
+$('cancel').onclick=resetForm;
+document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const{rm,del,ed,pay}=b.dataset;
+  if(rm){if(S.ex.some(e=>e.p==rm||e.s[rm]))return toast(name(rm)+' is part of an expense. Delete or edit that first.');S.people=S.people.filter(p=>p.i!=rm);render();fields()}
+  if(del){const x=S.ex.find(e=>e.i==del);if(!confirm(`Delete “${x.d}”?`))return;S.ex=S.ex.filter(e=>e!=x);if(edit==del)resetForm();render()}
+  if(ed){const x=S.ex.find(e=>e.i==ed);edit=x.i;$('d').value=x.d;$('a').value=(x.a/100).toFixed(2);document.querySelector(`[name=m][value=${x.m}]`).checked=true;fields(x);$('fh').textContent='Edit expense';$('save').textContent='Save changes';$('cancel').hidden=false;$('formBox').scrollIntoView({block:'start'});$('d').focus({preventScroll:true})}
+  if(pay){const[f,t,a]=pay.split(',').map(Number);S.ex.push({i:S.n++,d:'Payment',a,p:f,m:'pay',s:{[t]:1}});render()}});
+$('share').onclick=async()=>{if(!S.people.length)return toast('Add some people first.');const u=location.href.split('#')[0]+'#s='+enc(S);
+  try{await navigator.clipboard.writeText(u);toast('Link copied. It holds a snapshot, so send a new one after changes.')}catch{prompt('Copy this link:',u)}};
+$('reset').onclick=()=>{if(confirm('Clear all people and expenses on this device?')){S=blank();resetForm();render()}};
+addEventListener('hashchange',loadHash);
+render();fields();loadHash();
+</script>
+</body>
+</html>
