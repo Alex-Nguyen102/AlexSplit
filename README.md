@@ -6,9 +6,11 @@
 
 Split food and other shared costs with friends. No build, no accounts, no server.
 
-Keep several groups, split equally or by items, shares, percentages or subtotals, scan receipts, record full or part payments, and export to a spreadsheet.
+Keep several groups, split equally or by items, shares, percentages or subtotals, scan receipts, record full or part payments, open Venmo with the amount filled in, send reminders, and export to a spreadsheet.
 
 **Host it:** put these files in a GitHub repository, then go to Settings → Pages → Deploy from a branch → `main` / root.
+
+**Themes:** Pop, Receipt, Neon, Aurora and Tangerine, chosen per device. Fonts are in `fonts/` (SIL Open Font License).
 
 **Receipts:** photos are read on your device with [Tesseract.js](https://github.com/naptha/tesseract.js) (Apache 2.0, in `ocr/`), and are never uploaded.
 
