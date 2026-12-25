@@ -46,7 +46,6 @@ label.f>:not(span){margin-top:4px;color:var(--ink);font-size:16px}
 .pick span{display:block;border:1px solid var(--line);border-radius:99px;padding:9px 16px;color:var(--mute);overflow-wrap:anywhere}
 .pick input:checked+span{background:var(--soft);border-color:var(--acc);color:var(--ink);font-weight:600}
 .pick input:focus-visible+span{outline:2px solid var(--acc);outline-offset:2px}
-.modes{margin-bottom:12px}
 .amt{display:grid;grid-template-columns:1fr 120px;gap:8px 12px;align-items:center;overflow-wrap:anywhere}
 .tip{margin:14px 0 -12px}
 input[readonly]{background:var(--soft)}
@@ -87,11 +86,11 @@ input[readonly]{background:var(--soft)}
           <label class="f"><span id="al">Total paid</span><input id="a" inputmode="decimal" placeholder="0.00" autocomplete="off"></label>
           <label class="f">Paid by<select id="p"></select></label>
         </div>
-        <div class="chips modes" role="radiogroup" aria-label="How to split">
-          <label class="pick"><input type="radio" name="m" value="eq" checked><span>Split equally</span></label>
-          <label class="pick"><input type="radio" name="m" value="amt"><span>By what each person had</span></label>
-          <label class="pick"><input type="radio" name="m" value="tip"><span>Subtotals + even tip</span></label>
-        </div>
+        <label class="f">How to split<select id="m">
+          <option value="eq">Equally</option><option value="amt">By what each person had</option><option value="tip">Subtotals + even tip</option>
+          <option value="sh">By shares</option><option value="pct">By percentage</option><option value="treat">Treat someone</option>
+        </select></label>
+        <label class="f" id="gRow" hidden>Who’s being treated?<select id="g"></select></label>
         <div id="who"></div>
         <div id="tipRow" class="row tip" hidden><label class="f">Tip<input id="tip" inputmode="decimal" placeholder="0" autocomplete="off"></label><label class="f fit">Tip type<select id="tu"><option value="%">% of bill</option><option value="$">Amount</option></select></label></div>
         <p id="hint" class="hint" aria-live="polite"></p><p id="err" class="err" role="alert"></p>
@@ -128,27 +127,29 @@ function clean(o){try{const s=blank();s.t=String(o.t||'').slice(0,60);if(CUR.inc
   const ok=x=>Number.isSafeInteger(x)&&x>0&&x<1e10,eids=new Set;
   for(const e of o.ex){const w={};for(const k in e.s){if(!ids.has(+k)||!ok(e.s[k]))return null;w[+k]=e.s[k]}
     if(!ok(e.i)||eids.has(e.i)||!ok(e.a)||!ids.has(e.p)||!Object.keys(w).length)return null;eids.add(e.i);
-    const o={i:e.i,d:String(e.d).slice(0,80),a:e.a,p:e.p,m:['eq','amt','pay','tip'].includes(e.m)?e.m:'eq',s:w};
+    const o={i:e.i,d:String(e.d).slice(0,80),a:e.a,p:e.p,m:['eq','amt','pay','tip','sh','pct','treat'].includes(e.m)?e.m:'eq',s:w};
     if(o.m=='tip'){const t=Number.isSafeInteger(e.x)&&e.x>=0&&e.x<e.a&&even(e.x,w);if(t&&Object.keys(w).every(k=>w[k]>t[k])&&Object.values(w).reduce((x,y)=>x+y)==e.a)o.x=e.x;else o.m='amt'}
+    if(o.m=='treat'){if(ids.has(e.g)&&!w[e.g])o.g=e.g;else o.m='eq'}
     s.ex.push(o)}
   s.n=Math.max(0,...ids,...eids)+1;return s}catch{return null}}
 const enc=o=>btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const dec=s=>{try{return clean(JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)))))}catch{return null}};
-let S=blank(),edit=null,tt;
+let S=blank(),edit=null,tt,live=false; // live: don't write until the first load is done
 try{S=clean(JSON.parse(localStorage.getItem(KEY)))||S}catch{}
 function toast(m){$('toast').textContent=m;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,4000)}
 function loadHash(){if(!location.hash.startsWith('#s='))return;const o=dec(location.hash.slice(3));history.replaceState(null,'',location.pathname+location.search);
   if(!o)return toast('That share link is incomplete or damaged. Ask for a new one.');
   if(S.people.length&&JSON.stringify(o)!==JSON.stringify(S)&&!confirm('Open the shared group? It will replace the one saved on this device.'))return;
   S=o;resetForm();render()}
-const name=i=>S.people.find(p=>p.i==i)?.n||'?', mode=()=>document.querySelector('[name=m]:checked').value;
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}}
+const name=i=>S.people.find(p=>p.i==i)?.n||'?', mode=()=>$('m').value;
+const note=(e,k)=>e.m=='sh'?` (${e.s[k]/100} ${e.s[k]==100?'share':'shares'})`:e.m=='pct'?` (${e.s[k]/100}%)`:'';
+function save(){if(live)try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}}
 function render(){save();
   $('title').value=S.t;$('cur').value=S.c;
   $('people').innerHTML=S.people.map(p=>`<span class="chip">${esc(p.n)}<button data-rm="${p.i}" aria-label="Remove ${esc(p.n)}">✕</button></span>`).join('');
   const ready=S.people.length>1;$('need').hidden=ready;$('ef').hidden=!ready;
   $('list').innerHTML=S.ex.length?[...S.ex].reverse().map(e=>{const ids=Object.keys(e.s),pay=e.m=='pay';
-    const sub=pay?`${name(e.p)} paid ${name(ids[0])} back`:`${name(e.p)} paid, `+(e.m=='eq'?(ids.length==S.people.length?'split between everyone':'split between '+ids.map(name).join(', ')):Object.entries(alloc(e.a,e.s)).map(([i,c])=>name(i)+' '+money(c)).join(', ')+(e.x?` (includes ${money(e.x)} tip, split evenly)`:''));
+    const sub=pay?`${name(e.p)} paid ${name(ids[0])} back`:`${name(e.p)} paid, `+(e.g?`treating ${name(e.g)}, `:'')+(e.m=='eq'||e.g?(ids.length==S.people.length?'split between everyone':'split between '+ids.map(name).join(', ')):Object.entries(alloc(e.a,e.s)).map(([i,c])=>name(i)+' '+money(c)+note(e,i)).join(', ')+(e.x?` (includes ${money(e.x)} tip, split evenly)`:''));
     return `<div class="li"><div class="m"><b>${esc(e.d)}</b><small>${esc(sub)}</small><div class="acts">${pay?'':`<button class="txt" data-ed="${e.i}" aria-label="Edit ${esc(e.d)}">Edit</button>`}<button class="txt" data-del="${e.i}" aria-label="Delete ${esc(e.d)}">Delete</button></div></div><span class="n">${money(e.a)}</span></div>`}).join(''):'<p class="empty">Nothing yet. Expenses you add will show here.</p>';
   const b=balances(),st=settle(b);
   $('settle').innerHTML=st.length?st.map(x=>`<div class="li"><div class="m"><b>${esc(name(x.f))}</b> pays <b>${esc(name(x.t))}</b><div class="n">${money(x.a)}</div></div><button data-pay="${x.f},${x.t},${x.a}" aria-label="Mark ${esc(name(x.f))} to ${esc(name(x.t))} as paid">Mark paid</button></div>`).join(''):`<p class="empty">${S.ex.length?'All square. Nobody owes anything.':'Who owes who will show here.'}</p>`;
@@ -157,38 +158,44 @@ function render(){save();
 // Rebuild payer and participants, keeping current choices unless given an expense to load
 function fields(e){const pay=e?e.p:$('p').value,old={};document.querySelectorAll('#who [data-w]').forEach(x=>old[x.dataset.w]=x.type=='checkbox'?x.checked:x.value);
   $('p').innerHTML=S.people.map(p=>`<option value="${p.i}">${esc(p.n)}</option>`).join('');if(S.people.some(p=>p.i==pay))$('p').value=pay;
-  const eq=mode()=='eq',tip=mode()=='tip';$('tipRow').hidden=!tip;$('a').readOnly=tip;$('al').textContent=tip?'Total with tip':'Total paid';const tp=e&&tip?even(e.x,e.s):{};
+  const md=mode(),kind=md=='treat'?'eq':md=='tip'?'amt':md,same=$('who').dataset.k==kind;$('who').dataset.k=kind;
+  const g=e?e.g:$('g').value;$('gRow').hidden=md!='treat';$('g').innerHTML=$('p').innerHTML;$('g').value=S.people.some(p=>p.i==g)?g:S.people.find(p=>p.i!=$('p').value)?.i||'';
+  const eq=kind=='eq',tip=mode()=='tip';$('tipRow').hidden=!tip;$('a').readOnly=tip;$('al').textContent=tip?'Total with tip':'Total paid';const tp=e&&tip?even(e.x,e.s):{};
   $('who').className=eq?'chips':'amt';
-  $('who').innerHTML=S.people.map(p=>{const o=e?e.s[p.i]:old[p.i];
+  $('who').innerHTML=S.people.filter(p=>md!='treat'||p.i!=$('g').value).map(p=>{const o=e?e.s[p.i]:same?old[p.i]:undefined;
     if(eq){const on=e?!!o:typeof o=='boolean'?o:true;return `<label class="pick"><input type="checkbox" data-w="${p.i}" ${on?'checked':''}><span>${esc(p.n)}</span></label>`}
-    const v=e?(o?((o-(tp[p.i]||0))/100).toFixed(2):''):typeof o=='string'?o:'';return `<label for="w${p.i}">${esc(p.n)}</label><input id="w${p.i}" data-w="${p.i}" inputmode="decimal" placeholder="0.00" autocomplete="off" value="${esc(v)}">`}).join('');hint()}
+    const v=e?(o?(kind=='amt'?((o-(tp[p.i]||0))/100).toFixed(2):o/100):''):typeof o=='string'?o:md=='sh'?'1':'';return `<label for="w${p.i}">${esc(p.n)}${md=='pct'?' (%)':''}</label><input id="w${p.i}" data-w="${p.i}" inputmode="decimal" placeholder="${kind=='amt'?'0.00':'0'}" autocomplete="off" value="${esc(v)}">`}).join('');hint()}
 function read(){const w={};let bad=false;document.querySelectorAll('#who [data-w]').forEach(x=>{if(x.type=='checkbox'){if(x.checked)w[x.dataset.w]=1}else if(x.value.trim()){const c=cents(x.value);if(isNaN(c))bad=true;else if(c)w[x.dataset.w]=c}});
   const sum=Object.values(w).reduce((s,x)=>s+x,0),k=Object.keys(w).length;if(mode()!='tip')return{a:cents($('a').value),w,bad,sum,k};
   const v=$('tip').value.trim(),n=v?cents(v.replace('%','')):0,x=$('tu').value=='%'?Math.round(sum*n/10000):n;if(isNaN(n))return{a:sum,w,bad:true,sum,k,x:0};
   if(k){const t=even(x,w);for(const i in w)w[i]+=t[i]}return{a:sum+x,w,bad,sum:sum+x,k,x}}
 function hint(){const r=read();$('err').textContent='';let h='';
-  if(mode()=='eq'){if(r.a>0&&r.k)h=(r.a%r.k?'About ':'')+money(r.a/r.k)+' each'}
+  if(mode()=='eq'||mode()=='treat'){if(mode()=='treat')h='Everyone selected covers the cost.';if(r.a>0&&r.k)h=(r.a%r.k?'About ':'')+money(r.a/r.k)+' each'}
+  else if(mode()=='sh'||mode()=='pct'){const left=1e4-r.sum,pc=mode()=='pct';
+    if(pc&&Math.abs(left)>5)h=left>0?left/100+'% left to assign.':-left/100+'% over 100%.';
+    else if(r.a>0&&r.k&&!r.bad)h=Object.entries(alloc(r.a,r.w)).map(([i,c])=>name(i)+' '+money(c)).join(', ')+'.';
+    else if(!pc)h='Give a couple 2 shares, or use nights stayed. Enter 0 to leave someone out.'}
   else if(mode()=='tip'){$('a').value=r.k&&!r.bad?(r.a/100).toFixed(2):'';h=r.k&&!r.bad?`Tip ${money(r.x)}, split evenly. `+Object.entries(r.w).map(([i,c])=>name(i)+' '+money(c)).join(', ')+'.':'Enter each person’s subtotal. The tip is split evenly between everyone who has one.'}
   else{h='Enter menu prices. Any tax and tip in the total is shared in proportion.';if(r.a>0&&r.sum){const x=r.a-r.sum;h=x>0?money(x)+' left over (tax, tip) will be shared in proportion.':x<0?money(-x)+' more than the total paid.':'Adds up exactly.'}}
   $('hint').textContent=h}
-function resetForm(){edit=null;$('d').value=$('a').value=$('tip').value='';$('tu').value='%';$('who').innerHTML='';document.querySelector('[value=eq]').checked=true;$('fh').textContent='Add an expense';$('save').textContent='Add expense';$('cancel').hidden=true;fields()}
+function resetForm(){edit=null;$('d').value=$('a').value=$('tip').value='';$('tu').value='%';$('who').innerHTML='';$('m').value='eq';$('fh').textContent='Add an expense';$('save').textContent='Add expense';$('cancel').hidden=true;fields()}
 $('cur').innerHTML=CUR.map(c=>`<option>${c}</option>`).join('');
 $('title').oninput=e=>{S.t=e.target.value;save()};
 $('cur').onchange=e=>{S.c=e.target.value;render();hint()};
 $('pf').onsubmit=e=>{e.preventDefault();const n=$('pn').value.trim();if(!n)return;if(S.people.some(p=>p.n.toLowerCase()==n.toLowerCase()))return toast(n+' is already in the group.');
   S.people.push({i:S.n++,n});$('pn').value='';render();fields();$('pn').focus()};
-document.querySelectorAll('[name=m]').forEach(x=>x.onchange=()=>fields());
+$('m').onchange=$('g').onchange=()=>fields();
 $('ef').addEventListener('input',hint);
 $('ef').onsubmit=e=>{e.preventDefault();const r=read(),m=mode();
-  const er=m=='tip'&&r.bad?'One of the amounts isn’t a number.':m=='tip'&&!r.k?'Enter at least one subtotal.':!(r.a>0)?'Enter the total paid, like 24.50.':r.a>=1e10?'That total is too large.':r.bad?'One of the amounts isn’t a number.':!r.k?(m=='eq'?'Pick at least one person to split between.':'Enter what at least one person had.'):m=='amt'&&r.sum>r.a?'The amounts add up to more than the total paid.':'';
+  const er=m=='tip'&&r.bad?'One of the amounts isn’t a number.':m=='tip'&&!r.k?'Enter at least one subtotal.':!(r.a>0)?'Enter the total paid, like 24.50.':r.a>=1e10?'That total is too large.':r.bad?'One of the amounts isn’t a number.':!r.k?(m=='eq'||m=='treat'?'Pick at least one person to split between.':m=='sh'?'Give at least one person a share.':m=='pct'?'Enter each person’s percentage.':'Enter what at least one person had.'):m=='sh'&&r.sum>1e6?'Those share numbers are too large.':m=='pct'&&Math.abs(r.sum-1e4)>5?'The percentages need to add up to 100.':m=='amt'&&r.sum>r.a?'The amounts add up to more than the total paid.':'';
   $('err').textContent=er;if(er)return;
-  const x={i:edit||S.n++,d:$('d').value.trim()||'Expense',a:r.a,p:+$('p').value,m,s:r.w};if(m=='tip')x.x=r.x;
+  const x={i:edit||S.n++,d:$('d').value.trim()||'Expense',a:r.a,p:+$('p').value,m,s:r.w};if(m=='tip')x.x=r.x;if(m=='treat')x.g=+$('g').value;
   if(edit)S.ex=S.ex.map(o=>o.i==edit?x:o);else S.ex.push(x);resetForm();render()};
 $('cancel').onclick=resetForm;
 document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const{rm,del,ed,pay}=b.dataset;
-  if(rm){if(S.ex.some(e=>e.p==rm||e.s[rm]))return toast(name(rm)+' is part of an expense. Delete or edit that first.');S.people=S.people.filter(p=>p.i!=rm);render();fields()}
+  if(rm){if(S.ex.some(e=>e.p==rm||e.g==rm||e.s[rm]))return toast(name(rm)+' is part of an expense. Delete or edit that first.');S.people=S.people.filter(p=>p.i!=rm);render();fields()}
   if(del){const x=S.ex.find(e=>e.i==del);if(!confirm(`Delete “${x.d}”?`))return;S.ex=S.ex.filter(e=>e!=x);if(edit==del)resetForm();render()}
-  if(ed){const x=S.ex.find(e=>e.i==ed);edit=x.i;$('d').value=x.d;$('a').value=(x.a/100).toFixed(2);document.querySelector(`[name=m][value=${x.m}]`).checked=true;if(x.m=='tip'){$('tu').value='$';$('tip').value=(x.x/100).toFixed(2)}fields(x);$('fh').textContent='Edit expense';$('save').textContent='Save changes';$('cancel').hidden=false;$('formBox').scrollIntoView({block:'start'});$('d').focus({preventScroll:true})}
+  if(ed){const x=S.ex.find(e=>e.i==ed);edit=x.i;$('d').value=x.d;$('a').value=(x.a/100).toFixed(2);$('m').value=x.m;if(x.m=='tip'){$('tu').value='$';$('tip').value=(x.x/100).toFixed(2)}fields(x);$('fh').textContent='Edit expense';$('save').textContent='Save changes';$('cancel').hidden=false;$('formBox').scrollIntoView({block:'start'});$('d').focus({preventScroll:true})}
   if(pay){const[f,t,a]=pay.split(',').map(Number);S.ex.push({i:S.n++,d:'Payment',a,p:f,m:'pay',s:{[t]:1}});render()}});
 $('share').onclick=async()=>{if(!S.people.length)return toast('Add some people first.');const u=location.href.split('#')[0]+'#s='+enc(S);
   try{await navigator.clipboard.writeText(u);toast('Link copied. It holds a snapshot, so send a new one after changes.')}catch{prompt('Copy this link:',u)}};
@@ -207,7 +214,7 @@ function picture(){const W=720,P=40,R=W-P,cv=document.createElement('canvas'),g=
   head('Balances');S.people.forEach(p=>{const v=b[p.i];text(p.n,18,0,ink,v>0?'gets back '+money(v):v<0?'owes '+money(-v):'settled',v>0?acc:v<0?bad:mute);y+=6});
   head('Expenses');S.ex.forEach((e,i)=>{if(i)line();const sh=Object.entries(alloc(e.a,e.s));text(e.d,18,1,ink,money(e.a));
     if(e.m=='pay')text(`${name(e.p)} paid ${name(sh[0][0])} back`,16,0,mute);
-    else{text('Paid by '+name(e.p),16,0,mute);sh.forEach(([k,c])=>text(name(k)+'’s share: '+money(c),16,0,mute));if(e.x)text('Includes '+money(e.x)+' tip, split evenly',16,0,mute)}y+=4});
+    else{text('Paid by '+name(e.p)+(e.g?', treating '+name(e.g):''),16,0,mute);sh.forEach(([k,c])=>text(name(k)+'’s share: '+money(c)+note(e,k),16,0,mute));if(e.x)text('Includes '+money(e.x)+' tip, split evenly',16,0,mute)}y+=4});
   const H=y+P,z=Math.min(2,16000/H,Math.sqrt(16e6/(W*H))); // stay under phone canvas limits
   cv.width=Math.floor(W*z);cv.height=Math.floor(H*z);g.scale(z,z);g.fillStyle='#fff';g.fillRect(0,0,W,H);ops.forEach(f=>f());
   return new Promise((ok,no)=>cv.toBlob(x=>x?ok(x):no(new Error('no image')),'image/png'))}
@@ -216,7 +223,7 @@ $('pic').onclick=async()=>{if(!S.ex.length)return toast('Add an expense first.')
   catch{try{const u=URL.createObjectURL(await img),a=document.createElement('a');a.href=u;a.download='breakdown.png';a.click();setTimeout(()=>URL.revokeObjectURL(u),10000);toast('This browser can’t copy pictures, so it was downloaded instead.')}catch{toast('The picture couldn’t be made. Try again.')}}};
 $('reset').onclick=()=>{if(!S.people.length&&!S.t)return toast('Nothing to reset yet.');if(confirm('Reset everything? This clears all people and expenses on this device.')){S=blank();resetForm();render()}};
 addEventListener('hashchange',loadHash);
-render();fields();loadHash();
+render();fields();live=true;loadHash();
 </script>
 </body>
 </html>
